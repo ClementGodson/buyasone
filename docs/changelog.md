@@ -1,0 +1,5 @@
+﻿# Changelog
+
+- Milestone 2A: buyer/vendor registration, password and Google authentication, explicit Google linking, role-protected dashboard shells and developer documentation. Real Google consent and hosting remain pending configuration.
+- Milestone 1B: shared sample offers, browse filters and detail pages.
+- Milestones 0–1A: local Laravel foundation and shared public homepage.

@@ -1,0 +1,7 @@
+﻿# Architecture and database
+
+The public homepage (`/`), browse (`/offers`) and detail (`/offers/{slug}`) routes are in `routes/web.php`; views are in `resources/views`, reusable public UI in `resources/views/components`, and all current offer content is development data in `config/offers.php`. The browse route filters and sorts this data; detail resolves a slug or returns 404. Progress is illustrative funded units divided by the quantity target. No orders or payments are stored.
+
+Accounts live in the `users` table: Laravel's id, name, unique email, hashed password, verification timestamp and timestamps, plus nullable unique username, account_type (buyer or vendor) and nullable unique google_id. The additive migration preserves existing records and defaults them to buyer; pre-existing accounts without usernames can use email. Passwords for Google-created accounts are random and are not delivered to users. Sessions use Laravel's configured session driver. See [authentication](authentication.md).
+
+Entry points: `AccountController` handles manual forms and sessions; `GoogleAuthController` handles Socialite; `routes/web.php` protects dashboards. `tests/Feature/AuthenticationTest.php` covers these boundaries. To change behavior, update validation, route authorization, migration constraints, tests and these docs together. `php artisan test --compact` uses an in-memory SQLite database; `php artisan migrate:status` checks the configured local MySQL database.

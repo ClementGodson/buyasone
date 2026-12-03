@@ -7,3 +7,5 @@ MySQL was reachable at 127.0.0.1:3306 with the local root account. The `buyasone
 The Laravel development server URL is http://127.0.0.1:8000 when started with the README command. Check the service with `php artisan migrate:status`, `npm.cmd run build`, and a browser request to that URL. On this machine Git may report dubious ownership because the repository was initialized by the sandbox account; a one-command workaround is `git -c safe.directory=C:/laragon/www/buyasone status`. Resolve ownership with your administrator if needed rather than broadly disabling the safety check.
 
 HTTP verification: the Laravel development server returned HTTP 200 at http://127.0.0.1:8000 on 2026-12-03.
+
+Milestone 2A adds the account migration and optional Google configuration described in [authentication](authentication.md). The local MySQL account migration ran in batch 2. Browser checks used a separate ignored SQLite database under `storage/app`; it is test-only and is not required for setup.
