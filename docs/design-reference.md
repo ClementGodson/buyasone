@@ -9,8 +9,8 @@ Reference: the supplied desktop and mobile screenshots in `design-references/` a
 | Offer details | Reviewed (desktop and mobile screenshots) | `/offers/{slug}` |
 | Sign in | Base44 reference pending | `/login` |
 | Registration | Reviewed against supplied desktop and mobile images | `/register` |
-| Vendor onboarding | Pending review | Dashboard shell only |
-| Signed-in buyer and vendor dashboards | Reference pending | Minimal protected shells |
+| Vendor onboarding | Pending review | Not implemented |
+| Signed-in buyer and vendor dashboards | Reviewed against supplied desktop and mobile references | `/buyer/dashboard`, `/vendor/dashboard` |
 | Administrative screens | Pending review | Not implemented |
 | Company, contact, careers and social destinations | Pending review | Not implemented |
 
@@ -41,3 +41,12 @@ Chrome verified Home → Browse → Details without a full document reload, Back
 The desktop reference is `design-references/create-account-page-mobile (2).jpeg`; the mobile reference is `design-references/create-account-page-mobile (1).jpeg`. The centered account panel, buyer/vendor selection, Google action and compact form follow those references. Differences are the shared public header required for this milestone, the added username field, and simplified icons. No Base44 sign-in or dashboard screenshots were supplied; compare those screens once available. Buyer and Vendor dashboards are deliberately minimal.
 
 Chrome checked Create Account and Sign In at desktop width (1794 px) and 390 px; both have the shared navigation. At 390 px each menu opened, closed and followed Browse Offers, closing after navigation, without horizontal overflow. In an isolated SQLite-backed browser, manual registration for each role led to its dashboard; password sign-in led home. Dashboard → Home → Dashboard worked for both roles on mobile and desktop. New Google registration follows the dashboard destination and returning Google sign-in follows the homepage destination in simulated callback tests; real Google consent and layout on physical devices still require manual verification after credentials are configured.
+## Milestone 2B dashboard layouts and route inventory
+
+The supplied `buyasone_buyers_dashboard_*` and `buyasone_vendors_*` screenshots cover the buyer overview, group buys, vendor overview, listings, clients and mobile drawers. Some filenames contain spelling mistakes. The two existing routes are `/buyer/dashboard` and `/vendor/dashboard`; they remain behind authentication and role checks. Overview, My Group Buys, My Listings and Clients are client-side sections on their respective dashboard, not separate routes. Home, Browse Offers and Logout use existing working endpoints. Registration still redirects to the role dashboard; returning sign-in redirects to Home, whose Dashboard link returns to the saved role.
+
+The shared dark sidebar, top bar, summary cards and mobile drawer follow the references. The reference transactions, counts and currency figures are intentionally replaced with unavailable or future-feature messages: there is no account activity data yet. Publishing, collection-code verification, campaigns, orders and payouts are not implemented. Use the dashboard menus to inspect the empty sections. The dashboard uses simplified vector icons, and mobile shows a collapsible drawer with an overlay. Screenshots are locally supplied reference files.
+
+On 2026-12-14, isolated browser accounts were checked at 1794 px and 390 px. For both roles Dashboard → Home → Dashboard passed at each width; the mobile drawer opened and closed after selecting a section, and document width matched the viewport. Feature tests verified guest and cross-role denial. The supplied captures were compared to desktop and mobile viewports; a vendor overview desktop reference was not supplied, so its layout follows the vendor desktop shell and mobile overview. A physical-device review remains outstanding.
+
+The user reports Google sign-in working locally. The role and whether the real test was first-time registration or returning sign-in were not specified; real provider checks for each buyer/vendor registration and returning-sign-in path remain outstanding. Automated callback tests cover both roles. Password recovery and email verification are not implemented and remain required before production.

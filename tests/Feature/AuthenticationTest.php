@@ -43,6 +43,16 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'bad@example.com']);
     }
 
+    public function test_dashboards_display_role_specific_empty_states(): void
+    {
+        $buyer = $this->person('buyer', 'dashboardbuyer');
+        $vendor = $this->person('vendor', 'dashboardvendor');
+        $this->actingAs($buyer)->get('/buyer/dashboard')->assertOk()->assertSee('Recent Contributions')->assertSee('Not available yet')->assertSee('My Group Buys')->assertDontSee('Your listings will appear here');
+        $this->actingAs($buyer)->get('/vendor/dashboard')->assertForbidden();
+        $this->actingAs($vendor)->get('/vendor/dashboard')->assertOk()->assertSee('My Listings')->assertSee('Clients')->assertSee('Not available yet')->assertDontSee('Recent Contributions');
+        $this->actingAs($vendor)->get('/buyer/dashboard')->assertForbidden();
+    }
+
     public function test_password_sign_in_with_username_or_email_returns_home(): void
     {
         foreach (['buyer', 'vendor'] as $role) {
