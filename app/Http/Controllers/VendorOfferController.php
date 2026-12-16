@@ -101,6 +101,21 @@ class VendorOfferController extends Controller
         return redirect()->route('vendor.offers.show', $offer)->with('status', 'Offer published.');
     }
 
+    public function unpublish(Request $request, Offer $offer): RedirectResponse
+    {
+        Gate::authorize('unpublish', $offer);
+        $request->validate(['confirm' => ['accepted']]);
+
+        DB::transaction(function () use ($offer) {
+            $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('unpublish', $locked);
+            $locked->unpublished_at = now();
+            $locked->save();
+        });
+
+        return redirect()->route('vendor.offers.show', $offer)->with('status', 'Offer unpublished.');
+    }
+
     private function validatedOffer(Request $request, bool $imageRequired): array
     {
         $data = $request->validate([

@@ -1,7 +1,13 @@
-﻿# Deployment
+# Deployment
 
 Hosting account, provider, domains, staging URL, PHP extensions, document root, TLS, queue and scheduler configuration are **not yet verified**. Do not deploy until those details and escrow/payment decisions are agreed. Use the host's secret manager for application key, MySQL and Google credentials. Set APP_ENV=production, APP_DEBUG=false, APP_URL and the exact HTTPS GOOGLE_REDIRECT_URI; never copy a local .env or expose it publicly. Serve only Laravel's `public` directory, enforce HTTPS, and configure trusted proxies and secure session cookies for the actual infrastructure.
 
 For staging first, provision an isolated database and backups, install locked Composer dependencies with production options and build assets from the lockfile in a trusted build environment. Back up the database and uploaded files and verify restore before changes. Put the app into maintenance mode if required, deploy a versioned release, run `php artisan migrate --force`, cache configuration/routes/views as appropriate, restart workers, and bring the app up. Verify HTTPS, home, browse, sign-in, both role boundaries, logout, Google callback, logs and database connectivity. Do not use test credentials or live payment processing in staging.
 
 Production follows the same reviewed release and backup process after staging approval. Roll back code to the previous release and restart workers; verify migration compatibility before reversing schema changes. Restore the verified backup if a destructive schema change cannot safely be reversed. Confirm post-deploy checks, monitoring and access controls with the hosting operator. The staging and production callback origins and exact host-specific commands must be filled in after hosting is confirmed.
+
+## Unpublish follow-up release
+
+This release adds nullable `offers.unpublished_at`; back up the database and uploaded files, deploy the code and run `php artisan migrate --force`. Existing published offers remain published. The vendor confirmation control adds Tailwind classes, so deploy a fresh production build of `public/build` together with its matching Vite manifest. After deployment verify a vendor can publish and confirm unpublishing, that the owner can preview it, and that anonymous Home, Browse, detail and image requests no longer expose it. Verify cross-vendor denial and unchanged publication history on staging first.
+
+Rolling back the migration drops unpublication timestamps and loses that history. Older code also treats all rows with `published_at` as public, so reverting application code can expose previously unpublished offers. Prefer a forward fix; do not roll back without a coordinated privacy-preserving plan and a verified backup.

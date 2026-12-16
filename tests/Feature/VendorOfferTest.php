@@ -57,6 +57,47 @@ class VendorOfferTest extends TestCase
         $this->actingAs($owner)->get('/offers/'.$offer->slug.'/image')->assertOk();
     }
 
+    public function test_owner_can_confirm_unpublish_without_exposing_or_unlocking_the_offer(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create(['account_type' => 'vendor']);
+        $other = User::factory()->create(['account_type' => 'vendor']);
+        $buyer = User::factory()->create(['account_type' => 'buyer']);
+        $this->actingAs($owner)->post('/vendor/offers', $this->data())->assertSessionHasNoErrors();
+        $offer = Offer::firstOrFail();
+        $url = '/vendor/offers/'.$offer->slug;
+        $this->post($url.'/unpublish', ['confirm' => '1'])->assertForbidden();
+        $this->post($url.'/publish')->assertSessionHasNoErrors();
+        $publishedAt = $offer->fresh()->published_at->toISOString();
+        $this->get('/')->assertSee('Fresh Rice');
+        $this->get('/offers')->assertSee('Fresh Rice');
+        $this->get('/offers/'.$offer->slug)->assertOk();
+        $this->get('/offers/'.$offer->slug.'/image')->assertOk();
+        $this->actingAs($other)->post($url.'/unpublish', ['confirm' => '1'])->assertForbidden();
+        $this->actingAs($buyer)->post($url.'/unpublish', ['confirm' => '1'])->assertForbidden();
+        $this->actingAs($owner)->post($url.'/unpublish')->assertSessionHasErrors('confirm');
+        $this->assertNull($offer->fresh()->unpublished_at);
+        $this->post($url.'/unpublish', ['confirm' => '1'])->assertRedirect($url);
+        $offer->refresh();
+        $this->assertNotNull($offer->unpublished_at);
+        $this->assertSame($publishedAt, $offer->published_at->toISOString());
+        $this->get('/vendor/offers')->assertSee('Unpublished');
+        $this->get($url)->assertOk()->assertSee('Unpublished')->assertSee('republishing is not available');
+        $this->get('/offers/'.$offer->slug.'/image')->assertOk();
+        $this->get($url.'/edit')->assertForbidden();
+        $this->put($url, $this->data())->assertForbidden();
+        $this->post($url.'/publish')->assertForbidden();
+        $this->post($url.'/unpublish', ['confirm' => '1'])->assertForbidden();
+        $this->actingAs($other)->get($url)->assertForbidden();
+        $this->get('/offers/'.$offer->slug.'/image')->assertNotFound();
+        auth()->logout();
+        $this->get('/')->assertDontSee('Fresh Rice');
+        $this->get('/offers')->assertDontSee('Fresh Rice');
+        $this->get('/offers/'.$offer->slug)->assertNotFound();
+        $this->get('/offers/'.$offer->slug.'/image')->assertNotFound();
+        $this->post($url.'/unpublish', ['confirm' => '1'])->assertRedirect('/login');
+    }
+
     public function test_validation_and_expired_campaigns_are_closed(): void
     {
         Storage::fake('local');

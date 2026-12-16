@@ -42,4 +42,5 @@ Route::middleware('auth')->prefix('vendor/offers')->name('vendor.offers.')->grou
     Route::get('/{offer}/edit', [VendorOfferController::class, 'edit'])->name('edit');
     Route::put('/{offer}', [VendorOfferController::class, 'update'])->name('update');
     Route::post('/{offer}/publish', [VendorOfferController::class, 'publish'])->name('publish');
+    Route::post('/{offer}/unpublish', [VendorOfferController::class, 'unpublish'])->name('unpublish');
 });

@@ -22,6 +22,11 @@ class OfferPolicy
         return $this->view($user, $offer) && $offer->published_at === null;
     }
 
+    public function unpublish(User $user, Offer $offer): bool
+    {
+        return $this->view($user, $offer) && $offer->published_at !== null && $offer->unpublished_at === null;
+    }
+
     public function publish(User $user, Offer $offer): bool
     {
         return $this->update($user, $offer);

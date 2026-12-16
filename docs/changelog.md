@@ -1,5 +1,7 @@
 # Changelog
 
+- Vendor unpublish follow-up: confirmed owner-only unpublishing preserves publication history and locked terms, removes offers and images from public routes, and records the future atomic checkout guard.
+
 - Milestone 3A: vendor-owned offer drafts, private previews, publication and expiration, MySQL-backed public offers, optional local demo seeder, and authorization and validation tests.
 
 - Milestone 2B: shared responsive buyer/vendor dashboard layouts, role-specific empty states and navigation. Local Google sign-in reported working; exact role and path remain to be confirmed.

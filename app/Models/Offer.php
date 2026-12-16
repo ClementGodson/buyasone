@@ -14,7 +14,7 @@ class Offer extends Model
 
     protected function casts(): array
     {
-        return ['vendor_id' => 'integer', 'target_quantity' => 'integer', 'closes_at' => 'immutable_datetime', 'published_at' => 'immutable_datetime', 'price_kobo' => 'integer', 'original_price_kobo' => 'integer'];
+        return ['vendor_id' => 'integer', 'target_quantity' => 'integer', 'closes_at' => 'immutable_datetime', 'published_at' => 'immutable_datetime', 'unpublished_at' => 'immutable_datetime', 'price_kobo' => 'integer', 'original_price_kobo' => 'integer'];
     }
 
     public function vendor(): BelongsTo
