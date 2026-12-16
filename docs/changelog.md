@@ -1,5 +1,7 @@
 # Changelog
 
+- Milestone 3A: vendor-owned offer drafts, private previews, publication and expiration, MySQL-backed public offers, optional local demo seeder, and authorization and validation tests.
+
 - Milestone 2B: shared responsive buyer/vendor dashboard layouts, role-specific empty states and navigation. Local Google sign-in reported working; exact role and path remain to be confirmed.
 
 - Milestone 2A: buyer/vendor registration, password and Google authentication, explicit Google linking, role-protected dashboard shells and developer documentation. Real Google consent and hosting remain pending configuration.

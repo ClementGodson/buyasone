@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Offer;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class VendorOfferController extends Controller
+{
+    public function index(Request $request): View
+    {
+        Gate::authorize('create', Offer::class);
+
+        return view('vendor.offers.index', ['offers' => Offer::where('vendor_id', $request->user()->id)->latest()->get()]);
+    }
+
+    public function create(): View
+    {
+        Gate::authorize('create', Offer::class);
+
+        return view('vendor.offers.form', ['offer' => new Offer]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', Offer::class);
+        $data = $this->validatedOffer($request, true);
+        $path = $request->file('image')->store('offers', 'local');
+        if (! $path) {
+            throw ValidationException::withMessages(['image' => 'Could not store the image.']);
+        }
+        $offer = new Offer($data);
+        $offer->vendor_id = $request->user()->id;
+        $offer->slug = Str::slug($offer->title).'-'.Str::lower(Str::random(12));
+        $offer->image_path = $path;
+        $offer->save();
+
+        return redirect()->route('vendor.offers.show', $offer)->with('status', 'Draft saved.');
+    }
+
+    public function show(Offer $offer): View
+    {
+        Gate::authorize('view', $offer);
+        $offer->load('vendor');
+
+        return view('vendor.offers.show', compact('offer'));
+    }
+
+    public function edit(Offer $offer): View
+    {
+        Gate::authorize('update', $offer);
+
+        return view('vendor.offers.form', compact('offer'));
+    }
+
+    public function update(Request $request, Offer $offer): RedirectResponse
+    {
+        Gate::authorize('update', $offer);
+        $data = $this->validatedOffer($request, false);
+        $old = null;
+        DB::transaction(function () use ($request, $offer, $data, &$old) {
+            $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('update', $locked);
+            if ($request->hasFile('image')) {
+                $path = $request->file('image')->store('offers', 'local');
+                if (! $path) {
+                    throw ValidationException::withMessages(['image' => 'Could not store the image.']);
+                }
+                $old = $locked->image_path;
+                $locked->image_path = $path;
+            }
+            $locked->fill($data)->save();
+        });
+        if ($old) {
+            Storage::disk('local')->delete($old);
+        }
+
+        return redirect()->route('vendor.offers.show', $offer)->with('status', 'Draft updated.');
+    }
+
+    public function publish(Offer $offer): RedirectResponse
+    {
+        DB::transaction(function () use ($offer) {
+            $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('publish', $locked);
+            if ($locked->isExpired() || ! $locked->image_path || ! Storage::disk('local')->exists($locked->image_path) || blank($locked->title) || blank($locked->description) || blank($locked->category) || $locked->price_kobo < 1 || $locked->target_quantity < 1) {
+                throw ValidationException::withMessages(['offer' => 'Complete the offer, provide an image and choose a future closing time before publishing.']);
+            }
+            $locked->published_at = now();
+            $locked->save();
+        });
+
+        return redirect()->route('vendor.offers.show', $offer)->with('status', 'Offer published.');
+    }
+
+    private function validatedOffer(Request $request, bool $imageRequired): array
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'], 'description' => ['required', 'string', 'max:5000'],
+            'category' => ['required', 'string', 'max:80'],
+            'price' => ['required', 'string', 'regex:/\A[0-9]{1,9}(?:\.[0-9]{1,2})?\z/'],
+            'target_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'closes_at' => ['required', 'date_format:Y-m-d\TH:i'],
+            'image' => [$imageRequired ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+        $closing = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $data['closes_at'], 'Africa/Lagos')->utc();
+        if (! $closing->isFuture()) {
+            throw ValidationException::withMessages(['closes_at' => 'The closing date and time must be in the future (Lagos time).']);
+        }
+        [$whole, $fraction] = array_pad(explode('.', $data['price'], 2), 2, '');
+        $kobo = ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
+        if ($kobo < 1) {
+            throw ValidationException::withMessages(['price' => 'The group price must be greater than zero.']);
+        }
+
+        return ['title' => $data['title'], 'description' => $data['description'], 'category' => $data['category'], 'price_kobo' => $kobo, 'target_quantity' => (int) $data['target_quantity'], 'closes_at' => $closing];
+    }
+}
