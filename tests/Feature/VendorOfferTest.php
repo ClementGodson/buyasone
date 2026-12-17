@@ -38,6 +38,23 @@ class VendorOfferTest extends TestCase
         $this->put('/vendor/offers/'.$offer->slug, $this->data())->assertForbidden();
     }
 
+    public function test_image_errors_are_visible_and_edit_without_replacement_keeps_existing_image(): void
+    {
+        Storage::fake('local');
+        $vendor = User::factory()->create(['account_type' => 'vendor']);
+        $this->actingAs($vendor)->from('/vendor/offers/create')->followingRedirects()->post('/vendor/offers', array_merge($this->data(), ['image' => UploadedFile::fake()->create('bad.txt', 1, 'text/plain')]))->assertSee('id="image-error"', false)->assertSee('aria-invalid="true"', false);
+        $this->post('/vendor/offers', $this->data())->assertSessionHasNoErrors();
+        $offer = Offer::firstOrFail();
+        $original = $offer->image_path;
+        Storage::disk('local')->assertExists($original);
+        $this->put('/vendor/offers/'.$offer->slug, array_merge($this->data(), ['image' => null]))->assertSessionHasNoErrors();
+        $this->assertSame($original, $offer->fresh()->image_path);
+        Storage::disk('local')->assertExists($original);
+        $this->put('/vendor/offers/'.$offer->slug, $this->data())->assertSessionHasNoErrors();
+        $this->assertNotSame($original, $offer->fresh()->image_path);
+        Storage::disk('local')->assertExists($offer->fresh()->image_path);
+    }
+
     public function test_drafts_and_private_images_are_restricted_to_vendor_owner(): void
     {
         Storage::fake('local');

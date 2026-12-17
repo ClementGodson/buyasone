@@ -3,7 +3,18 @@
     <div class="mt-6 max-w-2xl rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8"><h2 class="text-xl font-semibold">{{ $offer->exists ? 'Edit Draft' : 'Add New Listing' }}</h2><p class="mt-2 text-sm text-slate-500">One listing represents one campaign. All times are in Lagos time.</p>
     @if ($errors->any())<div role="alert" class="mt-5 rounded-lg bg-red-50 p-4 text-sm text-red-700"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     <form method="POST" action="{{ $offer->exists ? route('vendor.offers.update', $offer) : route('vendor.offers.store') }}" enctype="multipart/form-data" class="mt-6 space-y-5">@csrf @if ($offer->exists) @method('PUT') @endif
-        <label class="block text-sm font-medium">Product Image {{ $offer->exists ? '(optional replacement)' : '*' }}<input type="file" name="image" accept="image/jpeg,image/png,image/webp" @required(! $offer->exists) class="mt-2 block w-full text-sm text-slate-600"><span class="mt-1 block text-xs text-slate-500">JPEG, PNG or WebP, up to 2 MB.</span></label>
+        <div x-data="{ filename: '' }" class="text-sm font-medium">
+            <label for="product-image" class="block">Product Image {{ $offer->exists ? '(optional replacement)' : '*' }}</label>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+                <span class="relative inline-flex overflow-hidden rounded-lg bg-[#f56335] px-5 py-3 font-semibold text-white hover:bg-[#e45124] focus-within:ring-2 focus-within:ring-[#f56335] focus-within:ring-offset-2">
+                    <span x-text="filename ? 'Change Image' : 'Upload Image'">Upload Image</span>
+                    <input id="product-image" type="file" name="image" accept="image/jpeg,image/png,image/webp" @required(! $offer->exists) aria-describedby="image-help @error('image') image-error @enderror" @error('image') aria-invalid="true" @enderror x-on:change="filename = $event.target.files[0]?.name || ''" class="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                </span>
+                <span x-cloak x-show="filename" x-text="filename" class="min-w-0 break-all text-sm font-normal text-slate-600" aria-live="polite"></span>
+            </div>
+            <p id="image-help" class="mt-1 text-xs font-normal text-slate-500">JPEG, PNG or WebP, up to 2 MB. @if ($offer->exists) Your current image remains until you save a replacement. @endif</p>
+            @error('image')<p id="image-error" class="mt-1 text-sm font-normal text-red-700" role="alert">{{ $message }}</p>@enderror
+        </div>
         <label class="block text-sm font-medium">Title *<input name="title" required maxlength="160" value="{{ old('title', $offer->title) }}" class="mt-2 w-full rounded-lg border border-stone-200 px-4 py-3 outline-none focus:border-[#f56335]"></label>
         <label class="block text-sm font-medium">Description *<textarea name="description" required maxlength="5000" rows="4" class="mt-2 w-full rounded-lg border border-stone-200 px-4 py-3 outline-none focus:border-[#f56335]">{{ old('description', $offer->description) }}</textarea></label>
         <div class="grid gap-5 sm:grid-cols-2"><label class="block text-sm font-medium">Category *<input name="category" required maxlength="80" value="{{ old('category', $offer->category) }}" placeholder="e.g. Food" class="mt-2 w-full rounded-lg border border-stone-200 px-4 py-3 outline-none focus:border-[#f56335]"></label><label class="block text-sm font-medium">Group price per unit (₦) *<input name="price" required inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value="{{ old('price', $offer->exists ? number_format($offer->price_kobo / 100, 2, '.', '') : '') }}" placeholder="0.00" class="mt-2 w-full rounded-lg border border-stone-200 px-4 py-3 outline-none focus:border-[#f56335]"></label></div>

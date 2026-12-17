@@ -18,10 +18,10 @@ class AuthenticationTest extends TestCase
         return User::factory()->create(['username' => $username, 'email' => $username.'@example.com', 'password' => 'password123', 'account_type' => $role]);
     }
 
-    private function google(string $id, string $email): void
+    private function google(string $id, string $email, ?string $name = null): void
     {
         $google = new GoogleUser;
-        $google->map(['id' => $id, 'email' => $email]);
+        $google->map(['id' => $id, 'email' => $email, 'name' => $name]);
         $google->setRaw(['email_verified' => true]);
         $driver = Mockery::mock();
         $driver->shouldReceive('user')->once()->andReturn($google);
@@ -91,6 +91,42 @@ class AuthenticationTest extends TestCase
             $this->assertSame($role, $user->fresh()->account_type);
             $this->post('/logout');
         }
+    }
+
+    public function test_google_name_and_profile_are_preserved_across_returning_sign_in(): void
+    {
+        $this->google('google-name', 'name@example.com', 'Ada Vendor');
+        $this->withSession(['google_intent' => ['intent' => 'register', 'account_type' => 'vendor']])->get('/auth/google/callback')->assertRedirect('/vendor/dashboard');
+        $user = User::where('google_id', 'google-name')->firstOrFail();
+        $username = $user->username;
+        $this->assertSame('Ada Vendor', $user->name);
+        $this->get('/vendor/dashboard')->assertOk()->assertSee('Welcome, Ada Vendor');
+        $this->put('/profile', ['name' => 'Ada Shop', 'username' => 'hijack', 'google_id' => 'hijack'])->assertRedirect('/profile');
+        $this->assertSame('Ada Shop', $user->fresh()->name);
+        $this->assertSame($username, $user->fresh()->username);
+        $this->assertSame('google-name', $user->fresh()->google_id);
+        $this->post('/logout');
+        $this->google('google-name', 'name@example.com', 'Changed Google Name');
+        $this->withSession(['google_intent' => ['intent' => 'login']])->get('/auth/google/callback')->assertRedirect('/');
+        $this->get('/vendor/dashboard')->assertSee('Welcome, Ada Shop');
+        $this->assertSame('Ada Shop', $user->fresh()->name);
+    }
+
+    public function test_generated_google_name_shows_generic_greeting_and_profile_can_change_it(): void
+    {
+        $user = $this->person('vendor', 'user_272363g3737');
+        $user->name = $user->username;
+        $user->google_id = 'existing-google';
+        $user->save();
+        $this->actingAs($user)->get('/vendor/dashboard')->assertOk()->assertSee('Welcome to BuyAsOne')->assertSee('Edit profile');
+        $this->get('/profile')->assertOk()->assertSee('Display name');
+        $this->put('/profile', ['name' => ''])->assertSessionHasErrors('name');
+        $this->put('/profile', ['name' => 'My Store'])->assertRedirect('/profile');
+        $this->get('/vendor/dashboard')->assertSee('Welcome, My Store');
+        $this->assertSame('user_272363g3737', $user->fresh()->username);
+        $this->assertSame('existing-google', $user->fresh()->google_id);
+        $this->post('/logout');
+        $this->get('/profile')->assertRedirect('/login');
     }
 
     public function test_existing_email_requires_password_authentication_and_explicit_link_confirmation(): void

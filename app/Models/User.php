@@ -17,6 +17,17 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public function displayName(): ?string
+    {
+        $name = trim($this->name);
+
+        if ($name === '' || ($this->google_id && $name === $this->username && preg_match('/^user_[a-z0-9]+$/i', $name))) {
+            return null;
+        }
+
+        return $name;
+    }
+
     /**
      * Get the attributes that should be cast.
      *

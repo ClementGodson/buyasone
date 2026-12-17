@@ -62,3 +62,7 @@ Password recovery and email verification remain unimplemented and are required b
 ## Vendor unpublish follow-up
 
 An owner can confirm Unpublish on the vendor offer preview. The listing remains in My Listings as Unpublished, retains its published and unpublished times, and its terms stay locked. Public listing, detail and image access ends; the owner keeps preview and image access. The confirmation uses the existing dashboard styling. Republishing is not implemented. Payment-related blocking is a future checkout acceptance criterion, not an active guard.
+
+The listing form now uses a prominent Upload Image control with a selected filename and field-level errors. The vendor dashboard shows the saved display name or a neutral greeting for generated Google names; /profile lets signed-in users update the display name.
+
+On 2026-12-17, Chrome verified the orange image control at 1440 px and 390 px. Mouse, keyboard Space, and mobile touch opened the picker; selecting an image showed its filename and Change Image, and test drafts saved and displayed the image at both widths. The 390 px page had no horizontal overflow. Profile and Google callback behavior were verified by feature tests; real Google consent for these changes remains a manual check.

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicOfferController;
 use App\Http\Controllers\VendorOfferController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/auth/google/link', [GoogleAuthController::class, 'confirm'])->name('google.link.confirm');
     Route::post('/auth/google/link', [GoogleAuthController::class, 'link'])->name('google.link');
     Route::get('/buyer/dashboard', function () {

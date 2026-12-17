@@ -1,5 +1,7 @@
 # Changelog
 
+- Improved the image picker on listing forms and added Google display names, a neutral vendor greeting for generated names, and profile display-name editing.
+
 - Vendor unpublish follow-up: confirmed owner-only unpublishing preserves publication history and locked terms, removes offers and images from public routes, and records the future atomic checkout guard.
 
 - Milestone 3A: vendor-owned offer drafts, private previews, publication and expiration, MySQL-backed public offers, optional local demo seeder, and authorization and validation tests.

@@ -59,7 +59,7 @@ class GoogleAuthController extends Controller
             }
             $user = new User;
             $user->username = 'user_'.Str::lower(Str::random(20));
-            $user->name = $user->username;
+            $user->name = mb_substr(trim((string) $google->getName()), 0, 255) ?: $user->username;
             $user->email = $email;
             $user->password = Str::random(64);
             $user->account_type = $intent['account_type'];

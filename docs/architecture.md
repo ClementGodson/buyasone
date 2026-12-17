@@ -16,3 +16,5 @@ To add local demonstration content deliberately, run `php artisan db:seed --clas
 ## Checkout acceptance criterion
 
 No payment-attempt or order model exists yet, so no payment guard is active. Before enabling payment initiation, block vendor self-service unpublishing if any payment attempt for the offer is pending or any order is funded. Payment initiation and unpublishing must enforce this invariant atomically for the same offer (for example, each transaction locks the same offer row before checking state and creating a payment attempt or unpublishing). Add concurrency tests demonstrating that neither operation can race past the other, and tests covering pending attempts, funded orders, and allowed unpublishing when neither exists.
+
+Authenticated profile editing uses GET/PUT /profile and ProfileController to validate and update users.name only. Google registration saves the provider name in that existing column; returning Google authentication preserves edits and the internal username and provider identity. Vendor greetings use a neutral fallback for legacy generated Google names. No schema migration is required.
