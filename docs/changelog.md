@@ -1,5 +1,7 @@
 # Changelog
 
+- Changed public offer card image frames to square and fit full images on offer details.
+
 - Fit complete offer images inside consistent public cards and show each vendor's total listing count across all states.
 
 - Improved the image picker on listing forms and added Google display names, a neutral vendor greeting for generated names, and profile display-name editing.

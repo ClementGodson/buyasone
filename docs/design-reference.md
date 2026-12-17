@@ -69,3 +69,8 @@ On 2026-12-17, Chrome verified the orange image control at 1440 px and 390 px. M
 
 
 On 2026-12-17, Home and Browse cards were checked in Chrome at 1440 px and 390 px using the supplied wig image and portrait and landscape uploads in the isolated verification database. All images loaded at their original proportions inside equal 4:3 areas with a neutral background. Vendor Overview now shows the signed-in vendor's count across drafts, published, closed and unpublished listings.
+
+
+Public Home and Browse offer cards use square image frames with a neutral background and contain the complete image. Offer details also contain the complete image in a square frame.
+
+Chrome verification on 2026-12-17 used the supplied wig and portrait and landscape uploads on Home and Browse at 1440 px and 390 px. Their frames measured 325 x 325 px and 167 x 167 px respectively and used contain; a portrait offer detail also used contain. Cards aligned in the captured viewports.
