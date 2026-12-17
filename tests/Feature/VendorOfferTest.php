@@ -115,6 +115,27 @@ class VendorOfferTest extends TestCase
         $this->post($url.'/unpublish', ['confirm' => '1'])->assertRedirect('/login');
     }
 
+    public function test_vendor_listing_total_counts_all_owned_states_and_ignores_other_vendors(): void
+    {
+        Storage::fake('local');
+        $vendor = User::factory()->create(['account_type' => 'vendor']);
+        $other = User::factory()->create(['account_type' => 'vendor']);
+        Offer::factory()->create(['vendor_id' => $other->id]);
+
+        $this->actingAs($vendor)->get('/vendor/dashboard')->assertOk()->assertViewHas('listingCount', 0)->assertSeeInOrder(['Total Listings', '>0</p>'], false);
+        $this->post('/vendor/offers', $this->data())->assertSessionHasNoErrors();
+        $offer = Offer::where('vendor_id', $vendor->id)->firstOrFail();
+        $this->get('/vendor/dashboard')->assertViewHas('listingCount', 1)->assertSeeInOrder(['Total Listings', '>1</p>'], false);
+        $this->post('/vendor/offers/'.$offer->slug.'/publish')->assertSessionHasNoErrors();
+        $this->get('/vendor/dashboard')->assertViewHas('listingCount', 1);
+        $this->post('/vendor/offers/'.$offer->slug.'/unpublish', ['confirm' => '1'])->assertSessionHasNoErrors();
+        $this->get('/vendor/dashboard')->assertViewHas('listingCount', 1);
+        Offer::factory()->create(['vendor_id' => $vendor->id, 'published_at' => now()->subDays(2), 'closes_at' => now()->subDay()]);
+        Offer::factory()->create(['vendor_id' => $vendor->id, 'published_at' => now(), 'closes_at' => now()->addDay()]);
+        $this->get('/vendor/dashboard')->assertViewHas('listingCount', 3)->assertSeeInOrder(['Total Listings', '>3</p>'], false);
+        $this->actingAs($other)->get('/vendor/dashboard')->assertViewHas('listingCount', 1);
+    }
+
     public function test_validation_and_expired_campaigns_are_closed(): void
     {
         Storage::fake('local');

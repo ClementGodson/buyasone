@@ -66,3 +66,6 @@ An owner can confirm Unpublish on the vendor offer preview. The listing remains 
 The listing form now uses a prominent Upload Image control with a selected filename and field-level errors. The vendor dashboard shows the saved display name or a neutral greeting for generated Google names; /profile lets signed-in users update the display name.
 
 On 2026-12-17, Chrome verified the orange image control at 1440 px and 390 px. Mouse, keyboard Space, and mobile touch opened the picker; selecting an image showed its filename and Change Image, and test drafts saved and displayed the image at both widths. The 390 px page had no horizontal overflow. Profile and Google callback behavior were verified by feature tests; real Google consent for these changes remains a manual check.
+
+
+On 2026-12-17, Home and Browse cards were checked in Chrome at 1440 px and 390 px using the supplied wig image and portrait and landscape uploads in the isolated verification database. All images loaded at their original proportions inside equal 4:3 areas with a neutral background. Vendor Overview now shows the signed-in vendor's count across drafts, published, closed and unpublished listings.

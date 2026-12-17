@@ -1,5 +1,7 @@
 # Changelog
 
+- Fit complete offer images inside consistent public cards and show each vendor's total listing count across all states.
+
 - Improved the image picker on listing forms and added Google display names, a neutral vendor greeting for generated names, and profile display-name editing.
 
 - Vendor unpublish follow-up: confirmed owner-only unpublishing preserves publication history and locked terms, removes offers and images from public routes, and records the future atomic checkout guard.

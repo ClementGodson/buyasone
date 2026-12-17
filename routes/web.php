@@ -5,6 +5,7 @@ use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicOfferController;
 use App\Http\Controllers\VendorOfferController;
+use App\Models\Offer;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicOfferController::class, 'home'])->name('home');
@@ -33,7 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/vendor/dashboard', function () {
         abort_unless(auth()->user()->account_type === 'vendor', 403);
 
-        return view('dashboard', ['role' => 'Vendor']);
+        return view('dashboard', ['role' => 'Vendor', 'listingCount' => Offer::where('vendor_id', auth()->id())->count()]);
     })->name('vendor.dashboard');
 });
 
