@@ -1,5 +1,7 @@
 # Changelog
 
+- Milestone 3B: buyer-only unpaid group-buy requests, quantity review and My Group Buys history.
+
 - Changed public offer card image frames to square and fit full images on offer details.
 
 - Fit complete offer images inside consistent public cards and show each vendor's total listing count across all states.

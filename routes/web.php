@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\GroupBuyRequestController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicOfferController;
 use App\Http\Controllers\VendorOfferController;
+use App\Models\GroupBuyRequest;
 use App\Models\Offer;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +14,7 @@ Route::get('/', [PublicOfferController::class, 'home'])->name('home');
 Route::get('/offers', [PublicOfferController::class, 'index'])->name('offers.index');
 Route::get('/offers/{offer}/image', [PublicOfferController::class, 'image'])->name('offers.image');
 Route::get('/offers/{offer}', [PublicOfferController::class, 'show'])->name('offers.show');
+Route::get('/offers/{offer}/join', [GroupBuyRequestController::class, 'start'])->name('offers.join');
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AccountController::class, 'registerForm'])->name('register');
     Route::post('/register', [AccountController::class, 'register'])->middleware('throttle:10,1');
@@ -22,6 +25,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AccountController::class, 'logout'])->name('logout');
+    Route::get('/offers/{offer}/join/review', [GroupBuyRequestController::class, 'review'])->name('offers.join.review');
+    Route::post('/offers/{offer}/join', [GroupBuyRequestController::class, 'store'])->name('offers.join.store');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/auth/google/link', [GoogleAuthController::class, 'confirm'])->name('google.link.confirm');
@@ -29,7 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/buyer/dashboard', function () {
         abort_unless(auth()->user()->account_type === 'buyer', 403);
 
-        return view('dashboard', ['role' => 'Buyer']);
+        return view('dashboard', ['role' => 'Buyer', 'groupBuyRequests' => GroupBuyRequest::with('offer')->where('buyer_id', auth()->id())->latest()->get()]);
     })->name('buyer.dashboard');
     Route::get('/vendor/dashboard', function () {
         abort_unless(auth()->user()->account_type === 'vendor', 403);

@@ -74,3 +74,9 @@ On 2026-12-17, Home and Browse cards were checked in Chrome at 1440 px and 390 p
 Public Home and Browse offer cards use square image frames with a neutral background and contain the complete image. Offer details also contain the complete image in a square frame.
 
 Chrome verification on 2026-12-17 used the supplied wig and portrait and landscape uploads on Home and Browse at 1440 px and 390 px. Their frames measured 325 x 325 px and 167 x 167 px respectively and used contain; a portrait offer detail also used contain. Cards aligned in the captured viewports.
+
+## Milestone 3B buyer requests
+
+Open offer details link to the quantity form and review screen; buyer dashboard My Group Buys lists only the signed-in buyer's unpaid requests, including closed or unpublished offers. The new screens follow the existing public form and dashboard card styles; no specific reference was supplied. Joining does not reserve stock, fund a campaign or initiate payment. A buyer can have one request per offer; resubmitting retains the original request.
+
+On 2026-12-18, the buyer review and saved request were verified in Chrome using an isolated MySQL database at 1440 px and 390 px; neither viewport had horizontal overflow. The stored quantity was 3, unit price 123456 kobo and total 370368 kobo. Physical-device review remains outstanding.

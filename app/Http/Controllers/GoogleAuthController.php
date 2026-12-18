@@ -46,7 +46,7 @@ class GoogleAuthController extends Controller
                 Auth::login($user);
                 $request->session()->regenerate();
 
-                return redirect()->route('home');
+                return redirect()->to($request->session()->pull('join_offer_url', route('home')));
             }
             $existing = User::where('email', $email)->first();
             if ($existing) {

@@ -67,7 +67,7 @@ class AccountController extends Controller
         }
         $request->session()->forget('google_link');
 
-        return redirect()->route('home');
+        return redirect()->to($request->session()->pull('join_offer_url', route('home')));
     }
 
     public function logout(Request $request): RedirectResponse
