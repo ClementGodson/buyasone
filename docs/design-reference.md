@@ -80,3 +80,6 @@ Chrome verification on 2026-12-17 used the supplied wig and portrait and landsca
 Open offer details link to the quantity form and review screen; buyer dashboard My Group Buys lists only the signed-in buyer's unpaid requests, including closed or unpublished offers. The new screens follow the existing public form and dashboard card styles; no specific reference was supplied. Joining does not reserve stock, fund a campaign or initiate payment. A buyer can have one request per offer; resubmitting retains the original request.
 
 On 2026-12-18, the buyer review and saved request were verified in Chrome using an isolated MySQL database at 1440 px and 390 px; neither viewport had horizontal overflow. The stored quantity was 3, unit price 123456 kobo and total 370368 kobo. Physical-device review remains outstanding.
+
+
+On 2026-12-18, Home and Browse cards with and without an original price were checked in Chrome at 1440 px and 390 px using isolated MySQL offers. The square cards show the calculated orange discount, Lagos expiry, target and progress without horizontal overflow. Automated component tests cover 32 of 50 and 65 of 50 synthetic funded units; the latter caps the bar at 100 percent. The application has no confirmed-payment or inventory data yet, so paid progress and sold-out status require the checkout milestone and a real-data visual review.

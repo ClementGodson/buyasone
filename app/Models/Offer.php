@@ -10,7 +10,7 @@ class Offer extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['title', 'description', 'category', 'price_kobo', 'target_quantity', 'closes_at', 'image_path'];
+    protected $fillable = ['title', 'description', 'category', 'price_kobo', 'original_price_kobo', 'target_quantity', 'closes_at', 'image_path'];
 
     protected function casts(): array
     {

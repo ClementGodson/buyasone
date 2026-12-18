@@ -55,6 +55,25 @@ class VendorOfferTest extends TestCase
         Storage::disk('local')->assertExists($offer->fresh()->image_path);
     }
 
+    public function test_original_price_is_optional_and_must_exceed_group_price(): void
+    {
+        Storage::fake('local');
+        $vendor = User::factory()->create(['account_type' => 'vendor']);
+        $this->actingAs($vendor)->post('/vendor/offers', array_merge($this->data(), ['original_price' => '1234.56']))->assertSessionHasErrors('original_price');
+        $this->post('/vendor/offers', array_merge($this->data(), ['original_price' => '999.99']))->assertSessionHasErrors('original_price');
+        $this->post('/vendor/offers', array_merge($this->data(), ['original_price' => '2000.999']))->assertSessionHasErrors('original_price');
+        $this->post('/vendor/offers', array_merge($this->data(), ['original_price' => '2000.01']))->assertSessionHasNoErrors();
+        $offer = Offer::firstOrFail();
+        $this->assertSame(200001, $offer->original_price_kobo);
+        $this->get('/vendor/offers/'.$offer->slug.'/edit')->assertOk()->assertSee('name="original_price"', false)->assertSee('value="2000.01"', false);
+        $this->put('/vendor/offers/'.$offer->slug, array_merge($this->data(), ['original_price' => '2500.50', 'image' => null]))->assertSessionHasNoErrors();
+        $this->assertSame(250050, $offer->fresh()->original_price_kobo);
+        $this->get('/vendor/offers/'.$offer->slug.'/edit')->assertSee('value="2500.50"', false);
+        $this->put('/vendor/offers/'.$offer->slug, array_merge($this->data(), ['price' => '2500.50', 'image' => null]))->assertSessionHasErrors('original_price');
+        $this->put('/vendor/offers/'.$offer->slug, array_merge($this->data(), ['original_price' => '', 'image' => null]))->assertSessionHasNoErrors();
+        $this->assertNull($offer->fresh()->original_price_kobo);
+    }
+
     public function test_drafts_and_private_images_are_restricted_to_vendor_owner(): void
     {
         Storage::fake('local');

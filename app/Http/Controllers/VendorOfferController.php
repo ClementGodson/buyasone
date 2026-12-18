@@ -69,6 +69,10 @@ class VendorOfferController extends Controller
         DB::transaction(function () use ($request, $offer, $data, &$old) {
             $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
             Gate::authorize('update', $locked);
+            $originalKobo = array_key_exists('original_price_kobo', $data) ? $data['original_price_kobo'] : $locked->original_price_kobo;
+            if ($originalKobo !== null && $originalKobo <= $data['price_kobo']) {
+                throw ValidationException::withMessages(['original_price' => 'The original price must be greater than the group price.']);
+            }
             if ($request->hasFile('image')) {
                 $path = $request->file('image')->store('offers', 'local');
                 if (! $path) {
@@ -122,6 +126,7 @@ class VendorOfferController extends Controller
             'title' => ['required', 'string', 'max:160'], 'description' => ['required', 'string', 'max:5000'],
             'category' => ['required', 'string', 'max:80'],
             'price' => ['required', 'string', 'regex:/\A[0-9]{1,9}(?:\.[0-9]{1,2})?\z/'],
+            'original_price' => ['nullable', 'string', 'regex:/\A[0-9]{1,9}(?:\.[0-9]{1,2})?\z/'],
             'target_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'closes_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'image' => [$imageRequired ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -136,6 +141,20 @@ class VendorOfferController extends Controller
             throw ValidationException::withMessages(['price' => 'The group price must be greater than zero.']);
         }
 
-        return ['title' => $data['title'], 'description' => $data['description'], 'category' => $data['category'], 'price_kobo' => $kobo, 'target_quantity' => (int) $data['target_quantity'], 'closes_at' => $closing];
+        $result = ['title' => $data['title'], 'description' => $data['description'], 'category' => $data['category'], 'price_kobo' => $kobo, 'target_quantity' => (int) $data['target_quantity'], 'closes_at' => $closing];
+        if ($request->exists('original_price')) {
+            $original = $data['original_price'] ?? null;
+            $originalKobo = null;
+            if ($original !== null) {
+                [$originalWhole, $originalFraction] = array_pad(explode('.', $original, 2), 2, '');
+                $originalKobo = ((int) $originalWhole * 100) + (int) str_pad($originalFraction, 2, '0');
+                if ($originalKobo <= $kobo) {
+                    throw ValidationException::withMessages(['original_price' => 'The original price must be greater than the group price.']);
+                }
+            }
+            $result['original_price_kobo'] = $originalKobo;
+        }
+
+        return $result;
     }
 }

@@ -1,5 +1,7 @@
 # Changelog
 
+- Add optional vendor original pricing and show discounts, Lagos expiry, group targets and funded-progress presentation on public offer cards. Confirmed-payment and sold-out data remain pending checkout and inventory implementation.
+
 - Milestone 3B: buyer-only unpaid group-buy requests, quantity review and My Group Buys history.
 
 - Changed public offer card image frames to square and fit full images on offer details.
