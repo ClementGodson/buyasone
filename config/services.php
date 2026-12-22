@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'escrowpay' => [
+        'api_key' => env('ESCROWPAY_API_KEY'),
+        'webhook_secret' => env('ESCROWPAY_WEBHOOK_SECRET'),
+        'previous_webhook_secret' => env('ESCROWPAY_PREVIOUS_WEBHOOK_SECRET'),
+        'webhook_secret_rotated_at' => env('ESCROWPAY_WEBHOOK_SECRET_ROTATED_AT'),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

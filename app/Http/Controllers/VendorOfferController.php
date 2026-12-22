@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\DealRoundManager;
+use App\Models\DealRound;
 use App\Models\Offer;
+use App\Models\Order;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +41,7 @@ class VendorOfferController extends Controller
             throw ValidationException::withMessages(['image' => 'Could not store the image.']);
         }
         $offer = new Offer($data);
+        $offer->stock_quantity ??= $offer->target_quantity;
         $offer->vendor_id = $request->user()->id;
         $offer->slug = Str::slug($offer->title).'-'.Str::lower(Str::random(12));
         $offer->image_path = $path;
@@ -51,7 +55,15 @@ class VendorOfferController extends Controller
         Gate::authorize('view', $offer);
         $offer->load('vendor');
 
-        return view('vendor.offers.show', compact('offer'));
+        $round = DB::transaction(function () use ($offer) {
+            $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+
+            return app(DealRoundManager::class)->latestRound($locked);
+        });
+
+        $fundedUnits = $round->fundedUnits();
+
+        return view('vendor.offers.show', compact('offer', 'round', 'fundedUnits'));
     }
 
     public function edit(Offer $offer): View
@@ -82,6 +94,7 @@ class VendorOfferController extends Controller
                 $locked->image_path = $path;
             }
             $locked->fill($data)->save();
+            DealRound::where('offer_id', $locked->id)->where('number', 1)->update(['target_quantity' => $locked->target_quantity, 'closes_at' => $locked->closes_at]);
         });
         if ($old) {
             Storage::disk('local')->delete($old);
@@ -90,9 +103,9 @@ class VendorOfferController extends Controller
         return redirect()->route('vendor.offers.show', $offer)->with('status', 'Draft updated.');
     }
 
-    public function publish(Offer $offer): RedirectResponse
+    public function publish(Offer $offer, DealRoundManager $manager): RedirectResponse
     {
-        DB::transaction(function () use ($offer) {
+        DB::transaction(function () use ($offer, $manager) {
             $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
             Gate::authorize('publish', $locked);
             if ($locked->isExpired() || ! $locked->image_path || ! Storage::disk('local')->exists($locked->image_path) || blank($locked->title) || blank($locked->description) || blank($locked->category) || $locked->price_kobo < 1 || $locked->target_quantity < 1) {
@@ -100,24 +113,83 @@ class VendorOfferController extends Controller
             }
             $locked->published_at = now();
             $locked->save();
+            $manager->latestRound($locked);
         });
 
         return redirect()->route('vendor.offers.show', $offer)->with('status', 'Offer published.');
     }
 
-    public function unpublish(Request $request, Offer $offer): RedirectResponse
+    public function unpublish(Request $request, Offer $offer, DealRoundManager $manager): RedirectResponse
     {
         Gate::authorize('unpublish', $offer);
         $request->validate(['confirm' => ['accepted']]);
 
-        DB::transaction(function () use ($offer) {
+        DB::transaction(function () use ($offer, $manager) {
             $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
             Gate::authorize('unpublish', $locked);
+            $manager->expireAttempts($locked);
+            if (Order::where('offer_id', $locked->id)->whereIn('status', ['pending', 'funded', 'reconciliation'])->exists()) {
+                throw ValidationException::withMessages(['offer' => 'Resolve pending payments and funded orders before unpublishing.']);
+            }
             $locked->unpublished_at = now();
             $locked->save();
         });
 
         return redirect()->route('vendor.offers.show', $offer)->with('status', 'Offer unpublished.');
+    }
+
+    public function confirmStock(Request $request, Offer $offer, DealRoundManager $manager): RedirectResponse
+    {
+        Gate::authorize('view', $offer);
+        $data = $request->validate(['stock_quantity' => ['required', 'integer', 'min:1', 'max:1000000']]);
+
+        DB::transaction(function () use ($offer, $data, $manager): void {
+            $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('view', $locked);
+            $round = $manager->latestRound($locked);
+            if (($locked->stock_quantity !== null && $locked->stock_quantity >= $round->target_quantity) || $locked->unpublished_at !== null) {
+                throw ValidationException::withMessages(['stock_quantity' => 'Stock is already confirmed or this listing is unpublished.']);
+            }
+            if ((int) $data['stock_quantity'] < $round->target_quantity) {
+                throw ValidationException::withMessages(['stock_quantity' => 'Confirm at least the published target quantity.']);
+            }
+            $locked->stock_quantity = (int) $data['stock_quantity'];
+            $locked->save();
+        });
+
+        return redirect()->route('vendor.offers.show', $offer)->with('status', 'Stock confirmed.');
+    }
+
+    public function restartRound(Request $request, Offer $offer, DealRoundManager $manager): RedirectResponse
+    {
+        Gate::authorize('view', $offer);
+        $data = $request->validate(['round_id' => ['required', 'integer'], 'target_quantity' => ['required', 'integer', 'min:1', 'max:1000000'], 'closes_at' => ['required', 'date_format:Y-m-d\TH:i'], 'confirm' => ['accepted']]);
+        DB::transaction(function () use ($offer, $data, $manager): void {
+            $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('view', $locked);
+            $round = DealRound::where('offer_id', $locked->id)->findOrFail($data['round_id']);
+            $deadline = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $data['closes_at'], 'Africa/Lagos')->utc();
+            $manager->startNextRound($locked, $round, (int) $data['target_quantity'], $deadline);
+        }, 3);
+
+        return redirect()->route('vendor.offers.show', $offer)->with('status', 'New round started.');
+    }
+
+    public function scheduleRound(Request $request, Offer $offer, DealRoundManager $manager): RedirectResponse
+    {
+        Gate::authorize('view', $offer);
+        $data = $request->validate(['round_id' => ['required', 'integer'], 'target_quantity' => ['required', 'integer', 'min:1', 'max:1000000'], 'duration_minutes' => ['required', 'integer', 'min:1', 'max:525600'], 'confirm' => ['accepted']]);
+        DB::transaction(function () use ($offer, $data, $manager): void {
+            $locked = Offer::whereKey($offer->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('view', $locked);
+            $round = $manager->latestRound($locked);
+            if ($round->id !== (int) $data['round_id'] || $round->fundedUnits() >= $round->target_quantity || $round->closes_at->lessThanOrEqualTo(now()) || ! $locked->published_at || $locked->unpublished_at) {
+                throw ValidationException::withMessages(['round' => 'This round is no longer open.']);
+            }
+            $round->update(['next_target_quantity' => (int) $data['target_quantity'], 'next_duration_minutes' => (int) $data['duration_minutes']]);
+        }, 3);
+
+        return redirect()->route('vendor.offers.show', $offer)->with('status', 'One automatic next round scheduled.');
     }
 
     private function validatedOffer(Request $request, bool $imageRequired): array
@@ -128,6 +200,7 @@ class VendorOfferController extends Controller
             'price' => ['required', 'string', 'regex:/\A[0-9]{1,9}(?:\.[0-9]{1,2})?\z/'],
             'original_price' => ['nullable', 'string', 'regex:/\A[0-9]{1,9}(?:\.[0-9]{1,2})?\z/'],
             'target_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'stock_quantity' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'closes_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'image' => [$imageRequired ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -142,6 +215,9 @@ class VendorOfferController extends Controller
         }
 
         $result = ['title' => $data['title'], 'description' => $data['description'], 'category' => $data['category'], 'price_kobo' => $kobo, 'target_quantity' => (int) $data['target_quantity'], 'closes_at' => $closing];
+        if ($request->exists('stock_quantity')) {
+            $result['stock_quantity'] = isset($data['stock_quantity']) ? (int) $data['stock_quantity'] : null;
+        }
         if ($request->exists('original_price')) {
             $original = $data['original_price'] ?? null;
             $originalKobo = null;

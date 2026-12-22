@@ -13,6 +13,28 @@ class VendorOfferTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_vendor_can_confirm_stock_once_without_changing_published_terms(): void
+    {
+        $owner = User::factory()->create(['account_type' => 'vendor']);
+        $other = User::factory()->create(['account_type' => 'vendor']);
+        $offer = Offer::factory()->create(['vendor_id' => $owner->id, 'published_at' => now(), 'stock_quantity' => null]);
+        $url = '/vendor/offers/'.$offer->slug.'/stock';
+        $price = $offer->price_kobo;
+        $target = $offer->target_quantity;
+        $deadline = $offer->closes_at->toISOString();
+
+        $this->actingAs($other)->post($url, ['stock_quantity' => 10])->assertForbidden();
+        $this->actingAs($owner)->post($url, ['stock_quantity' => 0])->assertSessionHasErrors('stock_quantity');
+        $this->post($url, ['stock_quantity' => 50, 'price_kobo' => 1, 'target_quantity' => 1])->assertSessionHasNoErrors();
+        $offer->refresh();
+        $this->assertSame(50, $offer->stock_quantity);
+        $this->assertSame($price, $offer->price_kobo);
+        $this->assertSame($target, $offer->target_quantity);
+        $this->assertSame($deadline, $offer->closes_at->toISOString());
+        $this->post($url, ['stock_quantity' => 60])->assertSessionHasErrors('stock_quantity');
+        $this->assertSame(50, $offer->fresh()->stock_quantity);
+    }
+
     private function data(): array
     {
         return ['title' => 'Fresh Rice', 'description' => 'A bag of rice.', 'category' => 'Food', 'price' => '1234.56', 'target_quantity' => 25, 'closes_at' => now()->addDays(3)->setTimezone('Africa/Lagos')->format('Y-m-d\TH:i'), 'image' => UploadedFile::fake()->image('rice.jpg')];

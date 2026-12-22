@@ -9,7 +9,7 @@
         <div class="relative aspect-square overflow-hidden rounded-xl bg-[#efeeee]">
             <img src="{{ $offer['image'] }}" alt="{{ $offer['name'] }}" class="h-full w-full object-contain" loading="lazy">
             @if ($offer['discount'] !== null)<span class="absolute left-3 top-3 rounded-full bg-[#f56335] px-2.5 py-1 text-[10px] font-bold text-white">{{ $offer['discount'] }}% OFF</span>@endif
-            @if ($offer['expired'])<span class="absolute right-3 top-3 rounded-full bg-slate-700 px-2.5 py-1 text-[10px] font-bold text-white">CLOSED</span>@endif
+            @if ($offer['sold_out'])<span class="absolute right-3 top-3 rounded-full bg-slate-700 px-2.5 py-1 text-[10px] font-bold text-white">SOLD OUT</span>@elseif ($offer['expired'])<span class="absolute right-3 top-3 rounded-full bg-slate-700 px-2.5 py-1 text-[10px] font-bold text-white">CLOSED</span>@elseif ($offer['reserved_out'])<span class="absolute right-3 top-3 rounded-full bg-slate-700 px-2.5 py-1 text-[10px] font-bold text-white">TEMPORARILY RESERVED</span>@endif
         </div>
         <h3 class="mt-3 text-sm font-semibold leading-5 text-slate-800">{{ $offer['name'] }}</h3>
         <p class="mt-1 text-xs text-slate-500">by {{ $offer['vendor'] }}</p>

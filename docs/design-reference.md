@@ -83,3 +83,9 @@ On 2026-12-18, the buyer review and saved request were verified in Chrome using 
 
 
 On 2026-12-18, Home and Browse cards with and without an original price were checked in Chrome at 1440 px and 390 px using isolated MySQL offers. The square cards show the calculated orange discount, Lagos expiry, target and progress without horizontal overflow. Automated component tests cover 32 of 50 and 65 of 50 synthetic funded units; the latter caps the bar at 100 percent. The application has no confirmed-payment or inventory data yet, so paid progress and sold-out status require the checkout milestone and a real-data visual review.
+
+## Milestone 4A round and simulation screens
+
+Public cards and offer details show the current round's funded count, deadline and Sold Out or Temporarily reserved state. The join form shows units available after active reservations. Vendor listing pages use one round quantity and present manual or one-time automatic reopening. My Group Buys identifies requests and orders by round and includes image fallback; vendor profile settings control the accessible Call and WhatsApp actions. Simulation forms and controls are available only in the local/testing environment. No dedicated Base44 references were supplied for these new states, so they reuse the existing BuyAsOne layouts.
+
+On 2026-12-22 Chrome automation could not initialize: the Windows helper exited with `helper_unknown_error: setup refresh had errors`. Desktop and 390 px visual and interaction checks remain manual for Home/Browse progress, Offer Details and contact icons, quantity/review, simulated checkout/order, buyer My Group Buys image fallback, vendor listing and reopening forms, and the vendor profile contact settings. Physical-device checks also remain outstanding.

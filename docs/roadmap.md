@@ -5,9 +5,10 @@
 - Milestone 2B: responsive buyer and vendor dashboard layouts with future-feature empty states.
 - Milestone 3A: vendor drafts, private preview and publication of one offer per campaign; published offers appear in public browsing.
 - Milestone 3B: unpaid buyer group-buy requests and review, with no stock reservation or funded progress.
+- Milestone 4A: local simulated checkout, expiring reservations and quantity-limited deal rounds with manual or one-time automatic reopening. Real payments remain disabled.
 - Before production: implement password recovery and email verification.
-- Later: vendor onboarding, order and funded campaign data, fulfilment and collection verification.
-- Later: evaluate an escrow provider, define payment, refund and dispute flows, and integrate only after a provider is selected.
+- Later: vendor onboarding, real funded order data, fulfilment and collection verification.
+- Later: integrate and verify EscrowPay sandbox checkout, provider reconciliation, collection verification, releases, refunds and dispute flows before any real-money launch.
 - Later: staging and production hardening and deployment to buyasone.com.ng after hosting details are confirmed.
 
 Keep this roadmap, setup, architecture, authentication and design reference current as decisions and implementation change.

@@ -1,6 +1,6 @@
 # BuyAsOne
 
-A Laravel and Livewire foundation for Nigerian group buying. The current application provides public offer browsing, buyer/vendor accounts and vendor campaign publishing; purchasing, escrow, fulfilment, payouts and production deployment are future milestones.
+A Laravel and Livewire foundation for Nigerian group buying. The current application provides public offer browsing, buyer/vendor accounts and vendor campaign publishing and local simulated checkout for quantity-limited deal rounds. Real payments, escrow, fulfilment, payouts and deployment remain future milestones.
 
 ## Local setup
 
