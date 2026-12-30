@@ -21,6 +21,15 @@
         <label class="block text-sm font-medium">Original price (₦) <span class="font-normal text-slate-500">(optional)</span><input name="original_price" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value="{{ old('original_price', $offer->original_price_kobo !== null ? number_format($offer->original_price_kobo / 100, 2, '.', '') : '') }}" placeholder="0.00" @error('original_price') aria-invalid="true" aria-describedby="original-price-error" @enderror class="mt-2 w-full rounded-lg border border-stone-200 px-4 py-3 outline-none focus:border-[#f56335]">@error('original_price')<span id="original-price-error" role="alert" class="mt-1 block text-sm text-red-700">{{ $message }}</span>@enderror</label>
         <div class="grid gap-5 sm:grid-cols-2"><label class="block text-sm font-medium">Round quantity *<input type="number" min="1" max="1000000" name="target_quantity" required value="{{ old('target_quantity', $offer->target_quantity) }}" class="mt-2 w-full rounded-lg border border-stone-200 px-4 py-3 outline-none focus:border-[#f56335]"></label><label class="block text-sm font-medium">Closes at (Lagos time) *<input type="datetime-local" name="closes_at" required value="{{ old('closes_at', $offer->closes_at?->setTimezone('Africa/Lagos')->format('Y-m-d\TH:i')) }}" class="mt-2 w-full rounded-lg border border-stone-200 px-4 py-3 outline-none focus:border-[#f56335]"></label></div>
 
+        <fieldset class="space-y-3 rounded-xl border border-stone-200 p-4">
+            <legend class="px-1 text-sm font-semibold">Buyer enquiries</legend>
+            <p class="text-sm text-slate-500">These settings apply to all your listings. Add an international phone number in <a href="{{ route('profile.edit') }}" wire:navigate class="font-semibold text-[#f56335] underline">Profile</a> before enabling contact.</p>
+            <input type="hidden" name="update_enquiry_preferences" value="1">
+            <input type="hidden" name="show_call" value="0"><label class="flex items-center gap-3 text-sm font-medium"><input type="checkbox" name="show_call" value="1" @checked(old('show_call', auth()->user()->show_call)) class="h-4 w-4 accent-[#f56335]"> Show Call button</label>
+            <input type="hidden" name="show_whatsapp" value="0"><label class="flex items-center gap-3 text-sm font-medium"><input type="checkbox" name="show_whatsapp" value="1" @checked(old('show_whatsapp', auth()->user()->show_whatsapp)) class="h-4 w-4 accent-[#f56335]"> Show WhatsApp button</label>
+            @error('contact_phone')<p role="alert" class="text-sm text-red-700">{{ $message }}</p>@enderror
+        </fieldset>
+
         <div class="flex flex-wrap justify-end gap-3"><a href="{{ route('vendor.offers.index') }}" wire:navigate class="rounded-lg border border-stone-200 px-5 py-3 text-sm font-semibold">Cancel</a><button class="rounded-lg bg-[#f56335] px-5 py-3 text-sm font-semibold text-white">Save Draft</button></div>
     </form></div>
 </x-dashboard-layout>

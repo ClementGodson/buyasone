@@ -2,16 +2,81 @@
 
 namespace Tests\Feature;
 
+use App\Models\GroupBuyRequest;
 use App\Models\Offer;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class VendorOfferTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_listing_contact_preferences_save_and_control_public_icons(): void
+    {
+        Storage::fake('local');
+        $vendor = User::factory()->create(['account_type' => 'vendor']);
+        $vendor->contact_phone = '+2348012345678';
+        $vendor->save();
+
+        $this->actingAs($vendor)->get('/vendor/offers/create')->assertOk()->assertSee('Buyer enquiries')->assertSee('Show Call button')->assertSee('Show WhatsApp button')->assertSee(route('profile.edit'));
+        $this->post('/vendor/offers', array_merge($this->data(), ['update_enquiry_preferences' => 1, 'show_call' => 1, 'show_whatsapp' => 1]))->assertSessionHasNoErrors();
+        $offer = Offer::firstOrFail();
+        $this->assertTrue((bool) $vendor->fresh()->show_call);
+        $this->assertTrue((bool) $vendor->fresh()->show_whatsapp);
+        $this->get('/vendor/offers/'.$offer->slug.'/edit')->assertOk()->assertSee('Buyer enquiries')->assertSee('Show Call button')->assertSee('Show WhatsApp button');
+        $this->put('/vendor/offers/'.$offer->slug, array_merge($this->data(), ['image' => null, 'update_enquiry_preferences' => 1, 'show_call' => 0, 'show_whatsapp' => 1]))->assertSessionHasNoErrors();
+        $this->assertFalse((bool) $vendor->fresh()->show_call);
+        $this->assertTrue((bool) $vendor->fresh()->show_whatsapp);
+        $this->post('/vendor/offers/'.$offer->slug.'/publish')->assertSessionHasNoErrors();
+        $this->get('/offers/'.$offer->slug)->assertDontSee('tel:+2348012345678')->assertSee('wa.me/2348012345678');
+        $this->post('/vendor/offers', array_merge($this->data(), ['update_enquiry_preferences' => 1, 'show_call' => 1, 'show_whatsapp' => 0]))->assertSessionHasNoErrors();
+        $this->get('/offers/'.$offer->slug)->assertSee('tel:+2348012345678')->assertDontSee('wa.me/2348012345678');
+
+        $vendor->contact_phone = 'invalid';
+        $vendor->show_call = true;
+        $vendor->save();
+        $this->get('/offers/'.$offer->slug)->assertDontSee('tel:')->assertDontSee('wa.me/');
+    }
+
+    public function test_listing_rejects_enabling_contact_without_valid_profile_number(): void
+    {
+        Storage::fake('local');
+        $vendor = User::factory()->create(['account_type' => 'vendor']);
+        $this->actingAs($vendor)->post('/vendor/offers', array_merge($this->data(), ['update_enquiry_preferences' => 1, 'show_call' => 1]))->assertSessionHasErrors('contact_phone');
+        $this->assertDatabaseCount('offers', 0);
+    }
+
+    public function test_separate_signed_in_buyer_can_join_vendor_published_offer_and_checkout(): void
+    {
+        Storage::fake('local');
+        $vendor = User::factory()->create(['account_type' => 'vendor', 'username' => 'vendor_flow']);
+        $buyer = User::factory()->create(['account_type' => 'buyer', 'username' => 'buyer_flow']);
+        $this->post('/login', ['login' => $vendor->username, 'password' => 'password'])->assertRedirect('/');
+        $this->post('/vendor/offers', array_merge($this->data(), ['target_quantity' => 5]))->assertSessionHasNoErrors();
+        $offer = Offer::firstOrFail();
+        $this->post('/vendor/offers/'.$offer->slug.'/publish')->assertSessionHasNoErrors();
+        $join = '/offers/'.$offer->slug.'/join';
+        $this->get($join)->assertForbidden();
+        $this->post('/logout');
+        $this->post('/login', ['login' => $buyer->username, 'password' => 'password'])->assertRedirect('/');
+        $this->get($join)->assertOk()->assertSee('5 units available');
+        $round = $offer->fresh()->currentRound;
+        $this->get($join.'/review?quantity=1&round_id='.$round->id)->assertOk();
+        $this->post($join, ['round_id' => $round->id, 'quantity' => 1])->assertRedirect('/buyer/dashboard#groups');
+        $request = GroupBuyRequest::where('buyer_id', $buyer->id)->firstOrFail();
+        $this->get('/simulation/requests/'.$request->id)->assertOk();
+        $key = (string) Str::uuid();
+        $this->post('/simulation/requests/'.$request->id, ['checkout_key' => $key])->assertRedirect();
+        $order = Order::where('checkout_key', $key)->firstOrFail();
+        $this->post('/simulation/orders/'.$order->id, ['result' => 'funded'])->assertRedirect();
+        $this->assertSame('funded', $order->fresh()->status);
+        $this->assertSame(1, $round->fundedUnits());
+    }
 
     public function test_vendor_can_confirm_stock_once_without_changing_published_terms(): void
     {

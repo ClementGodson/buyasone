@@ -17,6 +17,13 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const CONTACT_PHONE_PATTERN = '/\A\+[1-9][0-9]{7,14}\z/';
+
+    public function hasValidContactPhone(): bool
+    {
+        return is_string($this->contact_phone) && preg_match(self::CONTACT_PHONE_PATTERN, $this->contact_phone) === 1;
+    }
+
     public function displayName(): ?string
     {
         $name = trim($this->name);

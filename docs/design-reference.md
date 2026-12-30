@@ -89,3 +89,9 @@ On 2026-12-18, Home and Browse cards with and without an original price were che
 Public cards and offer details show the current round's funded count, deadline and Sold Out or Temporarily reserved state. The join form shows units available after active reservations. Vendor listing pages use one round quantity and present manual or one-time automatic reopening. My Group Buys identifies requests and orders by round and includes image fallback; vendor profile settings control the accessible Call and WhatsApp actions. Simulation forms and controls are available only in the local/testing environment. No dedicated Base44 references were supplied for these new states, so they reuse the existing BuyAsOne layouts.
 
 On 2026-12-22 Chrome automation could not initialize: the Windows helper exited with `helper_unknown_error: setup refresh had errors`. Desktop and 390 px visual and interaction checks remain manual for Home/Browse progress, Offer Details and contact icons, quantity/review, simulated checkout/order, buyer My Group Buys image fallback, vendor listing and reopening forms, and the vendor profile contact settings. Physical-device checks also remain outstanding.
+
+## Listing buyer enquiries follow-up
+
+Add and Edit Listing share a Buyer enquiries fieldset with independent Call and WhatsApp controls. The settings apply across the vendor account; the Profile link is where the international phone number is configured. Public offer icons require both opt-in and a valid number. The controls reuse the existing dashboard form styles.
+
+The buyer Join route remains buyer-only: a signed-in vendor receives 403. The separate-account vendor-to-buyer flow and the contact preferences are covered by feature tests. Desktop and 390 px browser checks of both listing forms, the Profile link, public contact icons and buyer join/checkout remain manual because Windows browser automation failed to start in this session.

@@ -48,7 +48,7 @@ class Offer extends Model
 
         return [
             'name' => $this->title, 'slug' => $this->slug,
-            'vendor' => $this->vendor->name, 'contact_phone' => ($this->vendor->show_call || $this->vendor->show_whatsapp) ? $this->vendor->contact_phone : null, 'show_call' => (bool) $this->vendor->show_call, 'show_whatsapp' => (bool) $this->vendor->show_whatsapp, 'category' => $this->category,
+            'vendor' => $this->vendor->name, 'contact_phone' => $this->vendor->hasValidContactPhone() && ($this->vendor->show_call || $this->vendor->show_whatsapp) ? $this->vendor->contact_phone : null, 'show_call' => (bool) $this->vendor->show_call, 'show_whatsapp' => (bool) $this->vendor->show_whatsapp, 'category' => $this->category,
             'description' => $this->description, 'image' => $this->demo_image_url ?: route('offers.image', $this),
             'price' => $this->price_kobo / 100, 'original' => $this->original_price_kobo ? $this->original_price_kobo / 100 : null,
             'discount' => $this->original_price_kobo ? (int) round((1 - $this->price_kobo / $this->original_price_kobo) * 100) : null,

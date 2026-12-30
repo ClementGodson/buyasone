@@ -1,5 +1,7 @@
 # Changelog
 
+- Add account-wide Call and WhatsApp enquiry controls to vendor listing forms, require a valid profile phone before enabling them, and hide public icons for invalid numbers. The buyer-only Join restriction is unchanged.
+
 - Milestone 4A: local simulated checkout, round-limited funded quantities, reservations, repeat purchases, manual and one-time automatic reopening, an atomic unpublish guard, buyer thumbnails and vendor opt-in contact methods. Real payment processing remains disabled.
 
 - Add optional vendor original pricing and show discounts, Lagos expiry, group targets and funded-progress presentation on public offer cards. Confirmed-payment and sold-out data remain pending checkout and inventory implementation.

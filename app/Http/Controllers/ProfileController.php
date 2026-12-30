@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ class ProfileController extends Controller
     public function updateContact(Request $request): RedirectResponse
     {
         abort_unless($request->user()->account_type === 'vendor', 403);
-        $data = $request->validate(['contact_phone' => ['nullable', 'string', 'regex:/\A\+[1-9][0-9]{7,14}\z/'], 'show_call' => ['sometimes', 'boolean'], 'show_whatsapp' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['contact_phone' => ['nullable', 'string', 'regex:'.User::CONTACT_PHONE_PATTERN], 'show_call' => ['sometimes', 'boolean'], 'show_whatsapp' => ['sometimes', 'boolean']]);
         if (($request->boolean('show_call') || $request->boolean('show_whatsapp')) && empty($data['contact_phone'])) {
             throw ValidationException::withMessages(['contact_phone' => 'Enter an international phone number before enabling contact.']);
         }

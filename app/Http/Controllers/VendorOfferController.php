@@ -6,6 +6,7 @@ use App\Http\DealRoundManager;
 use App\Models\DealRound;
 use App\Models\Offer;
 use App\Models\Order;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,7 +46,10 @@ class VendorOfferController extends Controller
         $offer->vendor_id = $request->user()->id;
         $offer->slug = Str::slug($offer->title).'-'.Str::lower(Str::random(12));
         $offer->image_path = $path;
-        $offer->save();
+        DB::transaction(function () use ($offer, $request): void {
+            $this->saveEnquiryPreferences($request);
+            $offer->save();
+        });
 
         return redirect()->route('vendor.offers.show', $offer)->with('status', 'Draft saved.');
     }
@@ -93,6 +97,7 @@ class VendorOfferController extends Controller
                 $old = $locked->image_path;
                 $locked->image_path = $path;
             }
+            $this->saveEnquiryPreferences($request);
             $locked->fill($data)->save();
             DealRound::where('offer_id', $locked->id)->where('number', 1)->update(['target_quantity' => $locked->target_quantity, 'closes_at' => $locked->closes_at]);
         });
@@ -192,6 +197,21 @@ class VendorOfferController extends Controller
         return redirect()->route('vendor.offers.show', $offer)->with('status', 'One automatic next round scheduled.');
     }
 
+    private function saveEnquiryPreferences(Request $request): void
+    {
+        if (! $request->boolean('update_enquiry_preferences')) {
+            return;
+        }
+
+        $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+        if (($request->boolean('show_call') || $request->boolean('show_whatsapp')) && ! $user->hasValidContactPhone()) {
+            throw ValidationException::withMessages(['contact_phone' => 'Add a valid international phone number in Profile before enabling buyer enquiries.']);
+        }
+        $user->show_call = $request->boolean('show_call');
+        $user->show_whatsapp = $request->boolean('show_whatsapp');
+        $user->save();
+    }
+
     private function validatedOffer(Request $request, bool $imageRequired): array
     {
         $data = $request->validate([
@@ -204,6 +224,13 @@ class VendorOfferController extends Controller
             'closes_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'image' => [$imageRequired ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+        if ($request->boolean('update_enquiry_preferences')) {
+            $request->validate(['show_call' => ['sometimes', 'boolean'], 'show_whatsapp' => ['sometimes', 'boolean']]);
+            if (($request->boolean('show_call') || $request->boolean('show_whatsapp')) && ! $request->user()->hasValidContactPhone()) {
+                throw ValidationException::withMessages(['contact_phone' => 'Add a valid international phone number in Profile before enabling buyer enquiries.']);
+            }
+        }
+
         $closing = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $data['closes_at'], 'Africa/Lagos')->utc();
         if (! $closing->isFuture()) {
             throw ValidationException::withMessages(['closes_at' => 'The closing date and time must be in the future (Lagos time).']);
